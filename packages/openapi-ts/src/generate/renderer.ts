@@ -281,7 +281,12 @@ export class TypeScriptRenderer implements Renderer {
       let isTypeOnly = false;
 
       if (value.defaultBinding) {
-        defaultBinding = tsc.identifier({ text: value.defaultBinding });
+        defaultBinding = tsc.identifier({
+          text: renderIds(value.defaultBinding, (symbolId) => {
+            const symbol = project.symbols.get(symbolId);
+            return this.replacerFn({ file, project, symbol });
+          }),
+        });
         if (value.typeDefaultBinding) {
           isTypeOnly = true;
         }
