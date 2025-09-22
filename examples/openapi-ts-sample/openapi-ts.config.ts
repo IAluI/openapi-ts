@@ -11,9 +11,15 @@ export default defineConfig({
   plugins: [
     {
       name: '@hey-api/client-fetch',
-      runtimeConfigPath: './src/hey-api.ts',
+      runtimeConfigPath: '../hey-api.ts',
     },
     '@hey-api/schemas',
+    {
+      dates: {
+        offset: true,
+      },
+      name: 'zod',
+    },
     {
       name: '@hey-api/sdk',
       validator: 'zod',

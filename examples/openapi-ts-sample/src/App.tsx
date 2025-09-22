@@ -9,18 +9,19 @@ import {
   Section,
 } from '@radix-ui/themes';
 
-import { getPetById } from './client/sdk.gen';
+import { getOrderById } from './client/sdk.gen';
+import { zOrder } from './client/zod.gen';
 
 function App() {
   const onClick = async () => {
-    const response = await getPetById({
+    const response = await getOrderById({
       path: {
-        // @ts-expect-error
-        foo: 3,
-        petId: 3,
+        orderId: 3,
       },
     });
-    console.log(response);
+    if (response.data) {
+      console.log(zOrder.decode(response.data).shipDate?.format('YYYY.MM.DD'));
+    }
   };
 
   return (
