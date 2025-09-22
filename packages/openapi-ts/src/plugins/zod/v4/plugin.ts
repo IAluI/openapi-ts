@@ -580,15 +580,12 @@ const stringTypeToZodSchema = ({
           }),
         });
         break;
-      case 'date-time':
+      case 'date-time': {
+        const symbolDatetimeCodec = plugin.referenceSymbol(
+          plugin.api.getSelector('customSchema', 'datetimeCodec'),
+        );
         result.expression = tsc.callExpression({
-          functionName: tsc.propertyAccessExpression({
-            expression: tsc.propertyAccessExpression({
-              expression: zSymbol.placeholder,
-              name: identifiers.iso,
-            }),
-            name: identifiers.datetime,
-          }),
+          functionName: symbolDatetimeCodec.placeholder,
           parameters:
             dateTimeOptions.length > 0
               ? [
@@ -599,6 +596,7 @@ const stringTypeToZodSchema = ({
               : [],
         });
         break;
+      }
       case 'email':
         result.expression = tsc.callExpression({
           functionName: tsc.propertyAccessExpression({
@@ -1190,11 +1188,145 @@ const handleComponent = ({
 };
 
 export const handlerV4: ZodPlugin['Handler'] = ({ plugin }) => {
-  plugin.registerSymbol({
+  const zSymbol = plugin.registerSymbol({
     external: getZodModule({ plugin }),
     name: 'z',
     selector: plugin.api.getSelector('import', 'zod'),
   });
+
+  const dayjsSymbol = plugin.registerSymbol({
+    external: 'dayjs',
+    meta: { importKind: 'default' },
+    name: 'dayjs',
+    selector: plugin.api.getSelector('import', 'dayjs'),
+  });
+
+  const symbolDayjsSchema = plugin.registerSymbol({
+    name: 'dayjsSchema',
+  });
+  const dayjsSchemaStatement = tsc.constVariable({
+    expression: tsc.callExpression({
+      functionName: tsc.propertyAccessExpression({
+        expression: zSymbol.placeholder,
+        name: tsc.identifier({ text: 'custom' }),
+      }),
+      parameters: [
+        tsc.arrowFunction({
+          parameters: [
+            {
+              name: 'value',
+            },
+          ],
+          statements: [
+            tsc.returnStatement({
+              expression: tsc.callExpression({
+                functionName: tsc.propertyAccessExpression({
+                  expression: tsc.callExpression({
+                    functionName: dayjsSymbol.placeholder,
+                    parameters: [tsc.identifier({ text: 'value' })],
+                  }),
+                  name: tsc.identifier({ text: 'isValid' }),
+                }),
+              }),
+            }),
+          ],
+        }),
+      ],
+      types: [tsc.typeNode(`${dayjsSymbol.placeholder}.Dayjs`)],
+    }),
+    name: symbolDayjsSchema.placeholder,
+  });
+  plugin.setSymbolValue(symbolDayjsSchema, dayjsSchemaStatement);
+
+  const symbolDatetimeCodec = plugin.registerSymbol({
+    name: 'datetimeCodec',
+    selector: plugin.api.getSelector('customSchema', 'datetimeCodec'),
+  });
+  const datetimeCodecParams = tsc.objectExpression({
+    obj: [
+      {
+        key: 'decode',
+        value: tsc.arrowFunction({
+          parameters: [
+            {
+              name: 'isoString',
+            },
+          ],
+          statements: [
+            tsc.returnStatement({
+              expression: tsc.callExpression({
+                functionName: dayjsSymbol.placeholder,
+                parameters: [
+                  tsc.identifier({
+                    text: 'isoString',
+                  }),
+                ],
+              }),
+            }),
+          ],
+        }),
+      },
+      {
+        key: 'encode',
+        value: tsc.arrowFunction({
+          parameters: [
+            {
+              name: 'date',
+            },
+          ],
+          statements: [
+            tsc.returnStatement({
+              expression: tsc.callExpression({
+                functionName: tsc.propertyAccessExpression({
+                  expression: tsc.identifier({
+                    text: 'date',
+                  }),
+                  name: tsc.identifier({
+                    text: 'toISOString',
+                  }),
+                }),
+              }),
+            }),
+          ],
+        }),
+      },
+    ],
+  });
+  const datetimeCodecStatement = tsc.constVariable({
+    expression: tsc.arrowFunction({
+      parameters: [
+        {
+          name: 'params',
+        },
+      ],
+      statements: [
+        tsc.returnStatement({
+          expression: tsc.callExpression({
+            functionName: tsc.propertyAccessExpression({
+              expression: zSymbol.placeholder,
+              name: tsc.identifier({ text: 'codec' }),
+            }),
+            parameters: [
+              tsc.callExpression({
+                functionName: tsc.propertyAccessExpression({
+                  expression: tsc.propertyAccessExpression({
+                    expression: zSymbol.placeholder,
+                    name: identifiers.iso,
+                  }),
+                  name: identifiers.datetime,
+                }),
+                parameters: [tsc.identifier({ text: 'params' })],
+              }),
+              symbolDayjsSchema.placeholder,
+              datetimeCodecParams,
+            ],
+          }),
+        }),
+      ],
+    }),
+    name: symbolDatetimeCodec.placeholder,
+  });
+  plugin.setSymbolValue(symbolDatetimeCodec, datetimeCodecStatement);
 
   plugin.forEach(
     'operation',
