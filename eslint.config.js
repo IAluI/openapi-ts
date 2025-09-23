@@ -71,6 +71,7 @@ export default tseslint.config(
       '**/.vitepress/cache',
       '**/.vitepress/dist',
       '**/.angular',
+      '**/src/client/**/*',
     ],
   },
 );

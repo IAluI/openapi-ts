@@ -7,8 +7,20 @@ const dayjsSchema = z.custom<dayjs.Dayjs>((value) => dayjs(value).isValid());
 
 const datetimeCodec = (params) =>
   z.codec(z.iso.datetime(params), dayjsSchema, {
-    decode: (isoString) => dayjs(isoString),
+    decode: (dateStr) => dayjs(dateStr),
     encode: (date) => date.toISOString(),
+  });
+
+const dateCodec = (params) =>
+  z.codec(z.iso.date(params), dayjsSchema, {
+    decode: (dateStr) => dayjs(dateStr),
+    encode: (date) => date.format('YYYY-MM-DD'),
+  });
+
+const timeCodec = (params) =>
+  z.codec(z.iso.time(params), dayjsSchema, {
+    decode: (timeStr) => dayjs(`1970-01-01T${timeStr}Z`),
+    encode: (date) => date.format('HH:mm:ss.SSS'),
   });
 
 export const zOrder = z.object({

@@ -569,17 +569,15 @@ const stringTypeToZodSchema = ({
 
   if (schema.format) {
     switch (schema.format) {
-      case 'date':
+      case 'date': {
+        const symbolDateCodec = plugin.referenceSymbol(
+          plugin.api.getSelector('customSchema', 'dateCodec'),
+        );
         result.expression = tsc.callExpression({
-          functionName: tsc.propertyAccessExpression({
-            expression: tsc.propertyAccessExpression({
-              expression: zSymbol.placeholder,
-              name: identifiers.iso,
-            }),
-            name: identifiers.date,
-          }),
+          functionName: symbolDateCodec.placeholder,
         });
         break;
+      }
       case 'date-time': {
         const symbolDatetimeCodec = plugin.referenceSymbol(
           plugin.api.getSelector('customSchema', 'datetimeCodec'),
@@ -621,17 +619,15 @@ const stringTypeToZodSchema = ({
           }),
         });
         break;
-      case 'time':
+      case 'time': {
+        const symbolTimeCodec = plugin.referenceSymbol(
+          plugin.api.getSelector('customSchema', 'timeCodec'),
+        );
         result.expression = tsc.callExpression({
-          functionName: tsc.propertyAccessExpression({
-            expression: tsc.propertyAccessExpression({
-              expression: zSymbol.placeholder,
-              name: identifiers.iso,
-            }),
-            name: identifiers.time,
-          }),
+          functionName: symbolTimeCodec.placeholder,
         });
         break;
+      }
       case 'uri':
         result.expression = tsc.callExpression({
           functionName: tsc.propertyAccessExpression({
@@ -1249,7 +1245,7 @@ export const handlerV4: ZodPlugin['Handler'] = ({ plugin }) => {
         value: tsc.arrowFunction({
           parameters: [
             {
-              name: 'isoString',
+              name: 'dateStr',
             },
           ],
           statements: [
@@ -1258,7 +1254,7 @@ export const handlerV4: ZodPlugin['Handler'] = ({ plugin }) => {
                 functionName: dayjsSymbol.placeholder,
                 parameters: [
                   tsc.identifier({
-                    text: 'isoString',
+                    text: 'dateStr',
                   }),
                 ],
               }),
@@ -1327,6 +1323,196 @@ export const handlerV4: ZodPlugin['Handler'] = ({ plugin }) => {
     name: symbolDatetimeCodec.placeholder,
   });
   plugin.setSymbolValue(symbolDatetimeCodec, datetimeCodecStatement);
+
+  const symbolDateCodec = plugin.registerSymbol({
+    name: 'dateCodec',
+    selector: plugin.api.getSelector('customSchema', 'dateCodec'),
+  });
+  const dateCodecParams = tsc.objectExpression({
+    obj: [
+      {
+        key: 'decode',
+        value: tsc.arrowFunction({
+          parameters: [
+            {
+              name: 'dateStr',
+            },
+          ],
+          statements: [
+            tsc.returnStatement({
+              expression: tsc.callExpression({
+                functionName: dayjsSymbol.placeholder,
+                parameters: [
+                  tsc.identifier({
+                    text: 'dateStr',
+                  }),
+                ],
+              }),
+            }),
+          ],
+        }),
+      },
+      {
+        key: 'encode',
+        value: tsc.arrowFunction({
+          parameters: [
+            {
+              name: 'date',
+            },
+          ],
+          statements: [
+            tsc.returnStatement({
+              expression: tsc.callExpression({
+                functionName: tsc.propertyAccessExpression({
+                  expression: tsc.identifier({
+                    text: 'date',
+                  }),
+                  name: tsc.identifier({
+                    text: 'format',
+                  }),
+                }),
+                parameters: [tsc.stringLiteral({ text: 'YYYY-MM-DD' })],
+              }),
+            }),
+          ],
+        }),
+      },
+    ],
+  });
+  const dateCodecStatement = tsc.constVariable({
+    expression: tsc.arrowFunction({
+      parameters: [
+        {
+          name: 'params',
+        },
+      ],
+      statements: [
+        tsc.returnStatement({
+          expression: tsc.callExpression({
+            functionName: tsc.propertyAccessExpression({
+              expression: zSymbol.placeholder,
+              name: tsc.identifier({ text: 'codec' }),
+            }),
+            parameters: [
+              tsc.callExpression({
+                functionName: tsc.propertyAccessExpression({
+                  expression: tsc.propertyAccessExpression({
+                    expression: zSymbol.placeholder,
+                    name: identifiers.iso,
+                  }),
+                  name: identifiers.date,
+                }),
+                parameters: [tsc.identifier({ text: 'params' })],
+              }),
+              symbolDayjsSchema.placeholder,
+              dateCodecParams,
+            ],
+          }),
+        }),
+      ],
+    }),
+    name: symbolDateCodec.placeholder,
+  });
+  plugin.setSymbolValue(symbolDateCodec, dateCodecStatement);
+
+  const symbolTimeCodec = plugin.registerSymbol({
+    name: 'timeCodec',
+    selector: plugin.api.getSelector('customSchema', 'timeCodec'),
+  });
+  const timeCodecParams = tsc.objectExpression({
+    obj: [
+      {
+        key: 'decode',
+        value: tsc.arrowFunction({
+          parameters: [
+            {
+              name: 'timeStr',
+            },
+          ],
+          statements: [
+            tsc.returnStatement({
+              expression: tsc.callExpression({
+                functionName: dayjsSymbol.placeholder,
+                parameters: [
+                  ts.factory.createTemplateExpression(
+                    ts.factory.createTemplateHead('1970-01-01T'),
+                    [
+                      ts.factory.createTemplateSpan(
+                        tsc.identifier({
+                          text: 'timeStr',
+                        }),
+                        ts.factory.createTemplateTail('Z'),
+                      ),
+                    ],
+                  ),
+                ],
+              }),
+            }),
+          ],
+        }),
+      },
+      {
+        key: 'encode',
+        value: tsc.arrowFunction({
+          parameters: [
+            {
+              name: 'date',
+            },
+          ],
+          statements: [
+            tsc.returnStatement({
+              expression: tsc.callExpression({
+                functionName: tsc.propertyAccessExpression({
+                  expression: tsc.identifier({
+                    text: 'date',
+                  }),
+                  name: tsc.identifier({
+                    text: 'format',
+                  }),
+                }),
+                parameters: [tsc.stringLiteral({ text: 'HH:mm:ss.SSS' })],
+              }),
+            }),
+          ],
+        }),
+      },
+    ],
+  });
+  const timeCodecStatement = tsc.constVariable({
+    expression: tsc.arrowFunction({
+      parameters: [
+        {
+          name: 'params',
+        },
+      ],
+      statements: [
+        tsc.returnStatement({
+          expression: tsc.callExpression({
+            functionName: tsc.propertyAccessExpression({
+              expression: zSymbol.placeholder,
+              name: tsc.identifier({ text: 'codec' }),
+            }),
+            parameters: [
+              tsc.callExpression({
+                functionName: tsc.propertyAccessExpression({
+                  expression: tsc.propertyAccessExpression({
+                    expression: zSymbol.placeholder,
+                    name: identifiers.iso,
+                  }),
+                  name: identifiers.time,
+                }),
+                parameters: [tsc.identifier({ text: 'params' })],
+              }),
+              symbolDayjsSchema.placeholder,
+              timeCodecParams,
+            ],
+          }),
+        }),
+      ],
+    }),
+    name: symbolTimeCodec.placeholder,
+  });
+  plugin.setSymbolValue(symbolTimeCodec, timeCodecStatement);
 
   plugin.forEach(
     'operation',
