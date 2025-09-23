@@ -20,7 +20,9 @@ function App() {
       },
     });
     if (response.data) {
-      console.log(zOrder.decode(response.data).shipDate?.format('YYYY.MM.DD'));
+      const decodedData = zOrder.decode(response.data);
+      console.log('--dayjs', decodedData.shipDate?.format('YYYY.MM.DD'));
+      console.log('--isoString', zOrder.encode(decodedData).shipDate);
     }
   };
 
