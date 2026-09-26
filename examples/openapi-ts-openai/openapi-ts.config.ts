@@ -2,6 +2,8 @@ import path from 'node:path';
 
 import { defineConfig, type UserConfig } from '@hey-api/openapi-ts';
 
+import { zodPluginConfig } from './zod-plugin-config';
+
 const config: Promise<UserConfig> = defineConfig({
   input: path.resolve('..', '..', 'specs', '3.1.x', 'openai.yaml'),
   logs: {
@@ -21,6 +23,7 @@ const config: Promise<UserConfig> = defineConfig({
       instance: 'OpenAI',
       name: '@hey-api/sdk',
     },
+    zodPluginConfig,
   ],
 });
 

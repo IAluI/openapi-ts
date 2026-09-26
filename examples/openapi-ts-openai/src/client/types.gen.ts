@@ -25,7 +25,7 @@ export type AddUploadPartRequest = {
    * The chunk of bytes for this Part.
    *
    */
-  data: Blob | File;
+  data: string;
 };
 
 /**
